@@ -28,6 +28,7 @@ def check(path: str):
         print("The file has NOT been modified in the last 24 hours. Updating...")
         update()
 
+
 def update():
     urlprice = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
     urlanagrafico = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
@@ -37,30 +38,28 @@ def update():
 
     for _, row in dfa.iterrows():
         data[row["idImpianto"]] = {
-            "address": str(row["Indirizzo"]) + " " + str(row["Comune"]),
+            "address": f"{row['Indirizzo']} {row['Comune']}",
             "name": row["Bandiera"],
             "lat": row["Latitudine"],
-            "lon": row["Longitudine"]
+            "lon": row["Longitudine"],
         }
 
     df = pd.read_csv(urlprice, skiprows=1, sep=";", on_bad_lines='warn')
     for _, row in df.iterrows():
         try:
-            data[row["idImpianto"]][row["descCarburante"]] = row["prezzo"]
-            data[row["idImpianto"]]["Self"] = row["isSelf"]
+            d = data[row["idImpianto"]]
+            d[row["descCarburante"]] = row["prezzo"]
+            d["Self"] = row["isSelf"]
         except:
             continue
 
-    json.dump(data, open("data/merged.json", "w"))
+    return data
+
 
 def load_data():
     global DATA, TREE, PLACE_IDS, COORDS
 
-
-    check("data/merged.json")
-
-    with open("data/merged.json", "r") as f:
-        DATA = json.load(f)
+    DATA = update()   # no file involved
 
     PLACE_IDS.clear()
     COORDS.clear()
@@ -77,5 +76,3 @@ def load_data():
 
     coords_rad = np.radians(COORDS)
     TREE = BallTree(coords_rad, metric='haversine')
-
-    print("TREE initialized...")
