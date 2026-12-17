@@ -1,77 +1,78 @@
 # Benzino
 
-Un'API leggera e ad alte prestazioni sviluppata con FastAPI per la ricerca e la localizzazione di distributori di carburante in Italia. Utilizza i dati ufficiali del MIMIT (Ministero delle Imprese e del Made in Italy) e un albero di ricerca spaziale BallTree (`scikit-learn`) con metrica di Haversine per individuare rapidamente le stazioni più vicine o più economiche entro un dato raggio.
+A lightweight, high-performance FastAPI backend for locating gas stations in Italy. It uses official **MIMIT** (Italian Ministry of Enterprises and Made in Italy) Open Data and a BallTree spatial index (`scikit-learn`) with the Haversine metric to quickly find the nearest or cheapest stations within a given radius.
 
 ---
 
-## Funzionalità principali
+## Key Features
 
-* **Dati ufficiali MIMIT in memoria:** Scarica e unisce automaticamente in memoria i dataset giornalieri `anagrafica_impianti_attivi.csv` e `prezzo_alle_8.csv` senza bisogno di database esterni o file locali persistenti.
-* **Ricerca geospaziale veloce:** Indicizza tutte le coordinate in radianti tramite `BallTree` (`metric='haversine'`) per query radiali estremamente rapide.
-* **Due modalità di localizzazione:**
-  * `POST /nlocate` – Restituisce le stazioni di servizio **più vicine** ordinate per distanza entro il raggio specificato.
-  * `POST /clocate` – Filtra le stazioni nel raggio per tipo di carburante e le ordina per **prezzo più basso**.
-* **Aggiornamento automatico con `lifespan`:**
-  * Caricamento iniziale automatico all'avvio del server (`load_data()`).
-  * **Refresh asincrono ogni 24 ore** in background tramite `asyncio`, senza bloccare le richieste in ingresso.
-  * Arresto pulito (*graceful shutdown*) del task in background alla chiusura dell'applicazione.
+* **Official MIMIT Data in Memory:** Automatically downloads and merges the daily `anagrafica_impianti_attivi.csv` and `prezzo_alle_8.csv` datasets in memory, without requiring external databases or persistent local files.
+* **Fast Geospatial Search:** Indexes all coordinates in radians using `BallTree` (`metric='haversine'`) for extremely fast radial queries.
+* **Two Location Modes:**
+  * `POST /nlocate` – Returns the **nearest** gas stations sorted by distance within the specified radius.
+  * `POST /clocate` – Filters stations within the radius by fuel type and sorts them by the **lowest price**.
+* **Automatic Updates with `lifespan`:**
+  * Initial automatic data loading on server startup (`load_data()`).
+  * **Asynchronous refresh every 24 hours** in the background via `asyncio`, without blocking incoming requests.
+  * Graceful shutdown of the background task when the application stops.
 
 ---
 
-## Struttura del progetto
+## Project Structure
 
 ```text
 benzino/
-├── main.py              # Entry point FastAPI, lifespan e definizione degli endpoint
-├── schemas.py           # Modelli Pydantic (GeoData)
+├── main.py              # FastAPI entry point, lifespan, and endpoint definitions
+├── schemas.py           # Pydantic models (GeoData)
 └── services/
-    ├── data_loader.py   # Download CSV MIMIT, parsing con pandas e costruzione del BallTree
-    └── query.py         # Logica di ricerca spaziale (nlocate_stations, clocate_stations)
+    ├── data_loader.py   # MIMIT CSV download, pandas parsing, and BallTree construction
+    └── query.py         # Spatial query logic (nlocate_stations, clocate_stations)
 ```
 
 ---
 
-## Prerequisiti e dipendenze
+## Prerequisites & Dependencies
 
 * **Python 3.9+**
 * `fastapi`
-* `uvicorn` (server ASGI)
+* `uvicorn` (ASGI server)
 * `numpy`
 * `pandas`
-* `scikit-learn` (per `BallTree`)
+* `scikit-learn` (for `BallTree`)
 
 ---
 
-## Installazione e avvio
+## Installation & Usage
 
-1. **Clona il repository:**
+1. **Clone the repository:**
    ```bash
    git clone https://github.com/danielecll/benzino.git
    cd benzino
    ```
 
-2. **Installa le dipendenze:**
+2. **Install dependencies:**
    ```bash
    pip install fastapi uvicorn numpy pandas scikit-learn
    ```
-   *(Oppure `pip install -r requirements.txt` se presente nel repository).*
+   *(Or `pip install -r requirements.txt` if present in the repository).*
 
-3. **Avvia il server:**
+3. **Start the server:**
    ```bash
    uvicorn main:app --reload
    ```
 
-4. **Esplora la documentazione interattiva:**
-   Una volta avviato (dopo il caricamento iniziale dei dati), visita `http://127.0.0.1:8000/docs` per testare gli endpoint tramite Swagger UI.
+4. **Explore the interactive documentation:**
+   Once started (after the initial data load), visit `http://127.0.0.1:8000/docs` to test the endpoints via Swagger UI.
 
 ---
 
-## Utilizzo degli Endpoint
+## API Endpoints
 
 ### `POST /nlocate`
-Trova i distributori **più vicini** alle coordinate fornite entro il raggio indicato (in km).
 
-**Esempio di payload (`GeoData`):**
+Finds the **nearest** gas stations to the provided coordinates within the specified radius (in km).
+
+**Example payload (`GeoData`):**
 ```json
 {
   "lat": 41.9028,
@@ -81,9 +82,10 @@ Trova i distributori **più vicini** alle coordinate fornite entro il raggio ind
 ```
 
 ### `POST /clocate`
-Trova i distributori entro il raggio indicato che dispongono del carburante richiesto, ordinati dal **meno caro al più caro**.
 
-**Esempio di payload (`GeoData`):**
+Finds gas stations within the specified radius that offer the requested fuel type, sorted from **cheapest to most expensive**.
+
+**Example payload (`GeoData`):**
 ```json
 {
   "lat": 41.9028,
@@ -93,7 +95,7 @@ Trova i distributori entro il raggio indicato che dispongono del carburante rich
 }
 ```
 
-**Esempio di struttura di un elemento restituito:**
+**Example returned item structure:**
 ```json
 {
   "address": "Via Roma 1 ROMA",
@@ -108,14 +110,14 @@ Trova i distributori entro il raggio indicato che dispongono del carburante rich
 
 ---
 
-## Fonte Dati
+## Data Source
 
-I dati sui prezzi e sull'anagrafica degli impianti sono forniti dagli Open Data del **Ministero delle Imprese e del Made in Italy (MIMIT)**:
-* Anagrafica impianti: `anagrafica_impianti_attivi.csv`
-* Prezzi giornalieri: `prezzo_alle_8.csv`
+Station registry and fuel price data are provided by the Open Data portal of the **Italian Ministry of Enterprises and Made in Italy (MIMIT)**:
+* Station registry: `anagrafica_impianti_attivi.csv`
+* Daily fuel prices: `prezzo_alle_8.csv`
 
 ---
 
-## Licenza
+## License
 
-Distribuito sotto licenza **MIT**.
+Distributed under the **MIT** License.
